@@ -14,11 +14,24 @@ class _WeatherPageState extends State<WeatherPage> {
   final CityService _cityService = CityService();
   final WeatherService _weatherService = WeatherService();
   Weather? _weather;
-  final TextEditingController _controller = TextEditingController();
+  String? _selectedCity;
+
+  // Türkiye şehirleri
+  final List<String> _cities = [
+    "Adana","Adıyaman","Afyonkarahisar","Ağrı","Amasya","Ankara","Antalya","Artvin","Aydın",
+    "Balıkesir","Bilecik","Bingöl","Bitlis","Bolu","Burdur","Bursa","Çanakkale","Çankırı","Çorum",
+    "Denizli","Diyarbakır","Edirne","Elazığ","Erzincan","Erzurum","Eskişehir","Gaziantep","Giresun",
+    "Gümüşhane","Hakkari","Hatay","Isparta","Mersin","İstanbul","İzmir","Kahramanmaraş","Karabük",
+    "Karaman","Kars","Kastamonu","Kayseri","Kırıkkale","Kırklareli","Kırşehir","Kilis","Kocaeli",
+    "Konya","Kütahya","Malatya","Manisa","Mardin","Muğla","Muş","Nevşehir","Niğde","Ordu","Osmaniye",
+    "Rize","Sakarya","Samsun","Siirt","Sinop","Sivas","Şanlıurfa","Şırnak","Tekirdağ","Tokat","Trabzon",
+    "Tunceli","Uşak","Van","Yalova","Yozgat","Zonguldak","Aksaray","Bayburt","Bartın","Ardahan","Iğdır","Düzce"
+  ];
 
   void _getWeather() async {
+    if (_selectedCity == null) return;
     try {
-      final coords = await _cityService.getCoordinates(_controller.text);
+      final coords = await _cityService.getCoordinates(_selectedCity!);
       final weather = await _weatherService.fetchWeather(
         coords['latitude']!,
         coords['longitude']!,
@@ -34,32 +47,29 @@ class _WeatherPageState extends State<WeatherPage> {
   }
 
   IconData _getWeatherIcon(int code) {
-    if (code == 0) return Icons.wb_sunny; // açık
-    if (code == 1 || code == 2) return Icons.cloud; // bulutlu
-    if (code == 3) return Icons.cloud_queue; // parçalı bulutlu
-    if (code >= 45 && code <= 48) return Icons.foggy; // sis
-    if (code >= 51 && code <= 67) return Icons.grain; // yağmur
-    if (code >= 71 && code <= 77) return Icons.ac_unit; // kar
-    if (code >= 80 && code <= 82) return Icons.grain; // sağanak
-    if (code >= 95) return Icons.flash_on; // fırtına
+    if (code == 0) return Icons.wb_sunny;
+    if (code == 1 || code == 2) return Icons.cloud;
+    if (code == 3) return Icons.cloud_queue;
+    if (code >= 45 && code <= 48) return Icons.blur_on;
+    if (code >= 51 && code <= 67) return Icons.grain;
+    if (code >= 71 && code <= 77) return Icons.ac_unit;
+    if (code >= 80 && code <= 82) return Icons.grain;
+    if (code >= 95) return Icons.flash_on;
     return Icons.help_outline;
   }
 
   Widget _buildWeatherCard() {
     return Card(
-      color: Colors.white.withOpacity(0.85),
-      elevation: 8,
+      color: Colors.white.withOpacity(0.9),
+      elevation: 10,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Padding(
         padding: const EdgeInsets.all(20.0),
         child: Column(
           children: [
             Text(
-              _controller.text,
-              style: const TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.bold,
-              ),
+              _selectedCity!,
+              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 15),
             Icon(
@@ -86,11 +96,10 @@ class _WeatherPageState extends State<WeatherPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      extendBodyBehindAppBar: false,
       appBar: AppBar(
         title: const Text("Türkiye Hava Durumu"),
         centerTitle: true,
-        backgroundColor: Colors.transparent,
+        backgroundColor: Colors.blueAccent,
         elevation: 0,
       ),
       body: Container(
@@ -105,23 +114,30 @@ class _WeatherPageState extends State<WeatherPage> {
           padding: const EdgeInsets.all(16.0),
           child: Column(
             children: [
-              TextField(
-                controller: _controller,
-                style: const TextStyle(color: Colors.white),
+              DropdownButtonFormField<String>(
+                style: const TextStyle(color: Colors.black, fontSize: 16),
+                dropdownColor: Colors.white,
                 decoration: InputDecoration(
                   filled: true,
-                  fillColor: Colors.white.withOpacity(0.2),
-                  labelText: "Şehir adı girin (örn: İstanbul)",
-                  labelStyle: const TextStyle(color: Colors.white),
-                  suffixIcon: IconButton(
-                    icon: const Icon(Icons.search, color: Colors.white),
-                    onPressed: _getWeather,
-                  ),
+                  fillColor: Colors.white.withOpacity(0.8),
+                  labelText: "Şehir seçin",
+                  labelStyle: const TextStyle(color: Colors.black),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                onSubmitted: (_) => _getWeather(),
+                items: _cities
+                    .map((city) => DropdownMenuItem(
+                          value: city,
+                          child: Text(city),
+                        ))
+                    .toList(),
+                onChanged: (val) {
+                  setState(() {
+                    _selectedCity = val;
+                  });
+                  _getWeather();
+                },
               ),
               const SizedBox(height: 30),
               _weather == null
